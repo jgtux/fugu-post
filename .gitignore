@@ -1,0 +1,7 @@
+# secrets — never commit
+config.env
+.secrets/
+
+# build artifacts
+fugupost
+dist/
