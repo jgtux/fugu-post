@@ -6,12 +6,13 @@ self-serve — no API approval process — and takes ~15 minutes.
 ## 1. Create the app
 
 1. Go to <https://www.linkedin.com/developers> and sign in.
-2. **Create the Paranox Page first** (this is a real brand asset, not scaffolding):
-   name it **Paranox** (matching the marketing site), use `paranox-icon.svg`
-   as the logo, and fill the About section with the existing positioning
-   ("Quiet by design. Powerful by nature."). The Page is public and can be
-   edited later; it also becomes the future home for Paranox product updates.
-3. **Create app**: associate it with the Paranox Page. The Page functions as
+2. **Create the Rivuna Page first** (this is a real brand asset, not scaffolding):
+   name it **Rivuna** (rivus + una, "the dark stream" — the night river),
+   using a temporary wordmark logo until the visual identity is reworked
+   (the old paranox-icon.svg no longer matches the name). The Page is public
+   and can be edited later; it also becomes the future home for Rivuna
+   product updates.
+3. **Create app**: associate it with the Rivuna Page. The Page functions as
    the app's publisher — administrative identity only; it gains no posting
    rights and never appears in personal-profile posts.
 4. After creation, open the app → **Settings** and verify the app is not in
