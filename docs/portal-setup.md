@@ -6,11 +6,15 @@ self-serve — no API approval process — and takes ~15 minutes.
 ## 1. Create the app
 
 1. Go to <https://www.linkedin.com/developers> and sign in.
-2. **Create app**. LinkedIn requires you to associate the app with a
-   **LinkedIn Company Page** that you administer. If you don't have one, create
-   a minimal page first (e.g. a one-line page) — you can pick it in the form.
-   Any logo image works.
-3. After creation, open the app → **Settings** and verify the app is not in
+2. **Create the Paranox Page first** (this is a real brand asset, not scaffolding):
+   name it **Paranox** (matching the marketing site), use `paranox-icon.svg`
+   as the logo, and fill the About section with the existing positioning
+   ("Quiet by design. Powerful by nature."). The Page is public and can be
+   edited later; it also becomes the future home for Paranox product updates.
+3. **Create app**: associate it with the Paranox Page. The Page functions as
+   the app's publisher — administrative identity only; it gains no posting
+   rights and never appears in personal-profile posts.
+4. After creation, open the app → **Settings** and verify the app is not in
    "draft" review state for anything else.
 
 ## 2. Add the products (self-serve, instant)
@@ -35,6 +39,10 @@ App → **Auth** tab:
    (same URL, so no portal change needed then).
 
 ## 4. Configure and probe
+
+Remember: everything posted by these probes goes to your **personal profile**,
+authored by you (`urn:li:person:...`). The Paranox Page is only the app's
+publisher in the Developer Portal.
 
 ```
 cp config.example.env config.env   # fill in client id/secret
