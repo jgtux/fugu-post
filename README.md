@@ -13,21 +13,30 @@ Planned architecture (Go, see `.agents/plans/` in the lab workspace):
 - engagement rules from research are injected as format/structure constraints,
   never voice constraints
 
-## Status: Stage 0 — API probe (bash + curl, throwaway)
+## Status: Stage 1 — Go CLI (auth + manual posting)
 
-Goal: prove OAuth and posting work before writing any Go. Scripts in
-`scripts/stage0/`, run them in order:
+`fugupost` is the main tool now. The bash probes in `scripts/stage0/` proved
+the API surface and stay as reference; the Go path supersedes them.
 
 ```
-1. scripts/stage0/1-auth-url.sh      # prints authorization URL → open in browser
-2. scripts/stage0/2-exchange.sh '<full redirect URL>'   # saves token to .secrets/
-3. scripts/stage0/3-userinfo.sh      # prints LINKEDIN_PERSON_URN for config.env
-4. scripts/stage0/4-post-text.sh 'test post'            # visible on profile = exit criteria
-5. scripts/stage0/5-post-image.sh img.jpg 'caption'     # optional image probe
+fugupost auth        # OAuth flow with a local redirect listener; caches the token
+fugupost userinfo    # prints your person URN for config.toml
+fugupost post-text 'text' [--visibility PUBLIC|CONNECTIONS]
+fugupost post-image img.jpg 'caption'   # webp converted to png automatically
 ```
 
-Requires: bash, curl, jq. See `docs/portal-setup.md` for the one-time Developer
-Portal steps.
+Setup:
+
+```
+cp config.example.toml ~/.config/fugupost/config.toml   # fill in client id/secret
+go build ./cmd/fugupost
+./fugupost auth
+./fugupost userinfo
+```
+
+Requires: Go 1.27. See `docs/portal-setup.md` for the one-time Developer
+Portal steps (create the Rivuna page, add the two products, register the
+redirect URL).
 
 ## Security notes
 

@@ -1,0 +1,16 @@
+# Copy to ~/.config/fugupost/config.toml and fill in. Env vars override
+# these values (FUGUPOST_CLIENT_ID, FUGUPOST_CLIENT_SECRET, ...).
+
+# From linkedin.com/developers → your app → Auth tab. Required.
+client_id = ""
+client_secret = ""
+
+# Must match a redirect URL registered in the app, exactly.
+# `fugupost auth` listens on this localhost port during authorization.
+redirect_uri = "http://localhost:1234/callback"
+
+# Filled after `fugupost userinfo` (it prints the URN).
+person_urn = ""
+
+# Post visibility: PUBLIC or CONNECTIONS.
+visibility = "PUBLIC"
