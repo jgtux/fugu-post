@@ -23,6 +23,20 @@ type Config struct {
 	PersonURN    string `toml:"person_urn"`
 	Visibility   string `toml:"visibility"`
 	TokenFile    string `toml:"token_file"`
+
+	// LLM drafting (Stage 2). Open WebUI exposes an OpenAI-compatible API;
+	// with the default host the base URL ends in /api so that
+	// base + "/chat/completions" resolves to Open WebUI's endpoint.
+	LLMBaseURL  string `toml:"llm_base_url"`
+	LLMAPIKey   string `toml:"llm_api_key"`
+	LLMModel    string `toml:"llm_model"`
+	LLMFallback string `toml:"llm_fallback_model"`
+
+	// Voice/mechanics data sources, relative to the working directory.
+	CorpusDir   string `toml:"corpus_dir"`
+	RulesFile   string `toml:"rules_file"`
+	BanListFile string `toml:"ban_list_file"`
+	DraftsDB    string `toml:"drafts_db"`
 }
 
 const (
@@ -44,12 +58,16 @@ func DefaultPath() string {
 
 // DefaultTokenPath keeps the token under XDG data home, outside of config.
 func DefaultTokenPath() string {
+	return filepath.Join(dataHome(), "fugupost", "token.json")
+}
+
+func dataHome() string {
 	data := os.Getenv("XDG_DATA_HOME")
 	if data == "" {
 		home, _ := os.UserHomeDir()
 		data = filepath.Join(home, ".local", "share")
 	}
-	return filepath.Join(data, "fugupost", "token.json")
+	return data
 }
 
 // Load reads path (empty → DefaultPath) and applies env overrides on top.
@@ -101,6 +119,34 @@ func Load(path string) (Config, error) {
 	case "PUBLIC", "CONNECTIONS":
 	default:
 		return Config{}, fmt.Errorf("config: visibility must be PUBLIC or CONNECTIONS, got %q", cfg.Visibility)
+	}
+
+	cfg.LLMBaseURL = getEnv("FUGUPOST_LLM_BASE_URL", cfg.LLMBaseURL)
+	cfg.LLMAPIKey = getEnv("FUGUPOST_LLM_API_KEY", cfg.LLMAPIKey)
+	cfg.LLMModel = getEnv("FUGUPOST_LLM_MODEL", cfg.LLMModel)
+	cfg.LLMFallback = getEnv("FUGUPOST_LLM_FALLBACK_MODEL", cfg.LLMFallback)
+	cfg.CorpusDir = getEnv("FUGUPOST_CORPUS_DIR", cfg.CorpusDir)
+	cfg.RulesFile = getEnv("FUGUPOST_RULES_FILE", cfg.RulesFile)
+	cfg.BanListFile = getEnv("FUGUPOST_BAN_LIST_FILE", cfg.BanListFile)
+	cfg.DraftsDB = getEnv("FUGUPOST_DRAFTS_DB", cfg.DraftsDB)
+
+	if cfg.LLMBaseURL == "" {
+		cfg.LLMBaseURL = "https://chat.fugu.cafe/api"
+	}
+	if cfg.LLMModel == "" {
+		cfg.LLMModel = "glm-5.3-flash"
+	}
+	if cfg.CorpusDir == "" {
+		cfg.CorpusDir = "corpus/posts"
+	}
+	if cfg.RulesFile == "" {
+		cfg.RulesFile = "rules.md"
+	}
+	if cfg.BanListFile == "" {
+		cfg.BanListFile = "prompts/ban-list.md"
+	}
+	if cfg.DraftsDB == "" {
+		cfg.DraftsDB = filepath.Join(dataHome(), "fugupost", "drafts.db")
 	}
 
 	return cfg, nil

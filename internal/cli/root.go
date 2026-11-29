@@ -35,7 +35,7 @@ func Execute() {
 func init() {
 	rootCmd.PersistentFlags().StringVar(&cfgPath, "config", "",
 		"config file (default $FUGUPOST_CONFIG or ~/.config/fugupost/config.toml)")
-	rootCmd.AddCommand(authCmd, userinfoCmd, postTextCmd, postImageCmd)
+	rootCmd.AddCommand(authCmd, userinfoCmd, postTextCmd, postImageCmd, publishCmd)
 }
 
 func loadConfig() (config.Config, error) {

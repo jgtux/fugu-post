@@ -14,3 +14,17 @@ person_urn = ""
 
 # Post visibility: PUBLIC or CONNECTIONS.
 visibility = "PUBLIC"
+
+# LLM drafting (Stage 2). Open WebUI's OpenAI-compatible endpoint lives at
+# {host}/api, so the default below resolves to /api/chat/completions.
+llm_base_url = "https://chat.fugu.cafe/api"
+# Create the key in Open WebUI: Settings → Account → API keys.
+# Or set FUGUPOST_LLM_API_KEY.
+llm_api_key = ""
+llm_model = "glm-5.3-flash"
+llm_fallback_model = ""
+
+# Voice and mechanics data sources (relative to the working directory).
+corpus_dir = "corpus/posts"
+rules_file = "rules.md"
+ban_list_file = "prompts/ban-list.md"
