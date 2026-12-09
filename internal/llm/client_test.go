@@ -27,7 +27,7 @@ func TestChat_Success(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := NewClient(srv.URL, "sk-key", "primary", "")
+	c := NewClient(srv.URL, "sk-key", "primary", "", "")
 	out, err := c.Chat(context.Background(), llmMessageOrDie(t))
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestChat_FallsBackOnPrimaryFailure(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := NewClient(srv.URL, "k", "primary", "fallback")
+	c := NewClient(srv.URL, "k", "primary", "fallback", "")
 	out, err := c.Chat(context.Background(), llmMessageOrDie(t))
 	if err != nil {
 		t.Fatal(err)
@@ -77,7 +77,7 @@ func TestChat_BothModelsFailing(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := NewClient(srv.URL, "k", "primary", "fallback")
+	c := NewClient(srv.URL, "k", "primary", "fallback", "")
 	_, err := c.Chat(context.Background(), llmMessageOrDie(t))
 	if err == nil || !strings.Contains(err.Error(), "fallback") {
 		t.Errorf("error should name both models, got: %v", err)

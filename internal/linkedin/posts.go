@@ -33,7 +33,26 @@ type commentary struct {
 
 type media struct {
 	Status   string `json:"status"`
-	MediaURN string `json:"media"`
+	MediaURN string `json:"media,omitempty"`
+	// Thumbnails is where an ARTICLE share carries its uploaded image URN.
+	// Setting `media` with category ARTICLE fails validation with
+	// "media type validation failed for category".
+	Thumbnails  []thumbnail `json:"thumbnails,omitempty"`
+	OriginalURL string      `json:"originalUrl,omitempty"`
+	Title       *textBlock  `json:"title,omitempty"`
+	Description *textBlock  `json:"description,omitempty"`
+}
+
+// thumbnail is the record shape restli requires for an article thumbnail;
+// a bare URN string fails with "record type is not backed by a DataMap".
+type thumbnail struct {
+	Type string `json:"type"`
+	URN  string `json:"urn"`
+}
+
+// textBlock is how LinkedIn wraps free text inside a media entry.
+type textBlock struct {
+	Text string `json:"text"`
 }
 
 type visibility struct {
@@ -60,6 +79,36 @@ func (c *Client) PostImage(ctx context.Context, author, imgPath, caption, visibi
 		ShareCommentary:    commentary{Text: caption},
 		ShareMediaCategory: "IMAGE",
 		Media:              []media{{Status: "READY", MediaURN: asset}},
+	})
+}
+
+// PostArticle publishes a share with a link card. LinkedIn builds the card by
+// crawling the page's Open Graph tags; the uploaded thumbPath is ignored in
+// practice (ARTICLE shares reject `media` and drop `thumbnails`), so a page
+// whose og:image is WebP renders a card without an image. Use PostImage when
+// the image must show.
+func (c *Client) PostArticle(ctx context.Context, author, text, url, title, description, thumbPath, visibility string) (string, error) {
+	if url == "" {
+		return "", errors.New("linkedin: article url is empty")
+	}
+	m := media{Status: "READY", OriginalURL: url}
+	if title != "" {
+		m.Title = &textBlock{Text: title}
+	}
+	if description != "" {
+		m.Description = &textBlock{Text: description}
+	}
+	if thumbPath != "" {
+		asset, err := c.uploadFeedImage(ctx, author, thumbPath)
+		if err != nil {
+			return "", err
+		}
+		m.Thumbnails = []thumbnail{{Type: "image", URN: asset}}
+	}
+	return c.postShare(ctx, author, visibility, shareContent{
+		ShareCommentary:    commentary{Text: text},
+		ShareMediaCategory: "ARTICLE",
+		Media:              []media{m},
 	})
 }
 

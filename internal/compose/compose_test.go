@@ -54,7 +54,7 @@ func testStyle(t *testing.T) style.Assembler {
 	writeTestFile(t, base+"/corpus/2026-01-01-old-post.md",
 		"---\ndate: 2026-01-01\n---\n\nOld corpus voice post.")
 
-	as, err := style.Load(base+"/rules.md", base+"/ban-list.md", base+"/corpus", 0)
+	as, err := style.Load(base+"/rules.md", base+"/ban-list.md", "", base+"/corpus", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,6 +127,20 @@ func TestParseCandidates_TrimsAndDeduplicates(t *testing.T) {
 		t.Fatalf("candidates = %d, want 2 (case/whitespace duplicates collapse)", len(got))
 	}
 	if got[1] != "Different one." {
+		t.Errorf("second candidate = %q", got[1])
+	}
+}
+
+func TestParseCandidatesStripsHeading(t *testing.T) {
+	raw := "**Candidato 1 — PT-BR**\n---\nPost body here.\n\n===CANDIDATE===\nSecond body."
+	got := parseCandidates(raw)
+	if len(got) != 2 {
+		t.Fatalf("got %d candidates", len(got))
+	}
+	if got[0] != "Post body here." {
+		t.Errorf("first candidate = %q", got[0])
+	}
+	if got[1] != "Second body." {
 		t.Errorf("second candidate = %q", got[1])
 	}
 }

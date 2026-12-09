@@ -15,14 +15,25 @@ person_urn = ""
 # Post visibility: PUBLIC or CONNECTIONS.
 visibility = "PUBLIC"
 
-# LLM drafting (Stage 2). Open WebUI's OpenAI-compatible endpoint lives at
-# {host}/api, so the default below resolves to /api/chat/completions.
-llm_base_url = "https://chat.fugu.cafe/api"
-# Create the key in Open WebUI: Settings → Account → API keys.
-# Or set FUGUPOST_LLM_API_KEY.
+# LLM drafting (Stage 2). Any OpenAI-compatible endpoint:
+#   z.ai:       https://api.z.ai/api/paas/v4   (key: z.ai API keys page)
+#   Open WebUI: https://chat.fugu.cafe/api     (key: Settings → Account → API keys)
+# The client appends /chat/completions, so the base ends at the version path.
+llm_base_url = "https://api.z.ai/api/paas/v4"
+# Or set FUGUPOST_LLM_API_KEY in the environment.
 llm_api_key = ""
 llm_model = "glm-5.3-flash"
 llm_fallback_model = ""
+# z.ai GLM-5.3-flash always thinks; low keeps a draft at seconds instead of
+# minutes. Allowed: low, high, max. Leave empty for the provider default.
+llm_reasoning_effort = "low"
+
+# Blog feed for `draft new --from-rss`.
+feed_url = "https://fugu.cafe/rss.xml"
+# The author's writing-style skill (markdown). Only its `## Voice` section and
+# the published-writing rules after it are injected into the drafting prompt.
+# Empty disables the layer.
+writing_style_file = ""
 
 # Voice and mechanics data sources (relative to the working directory).
 corpus_dir = "corpus/posts"

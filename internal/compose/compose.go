@@ -41,14 +41,14 @@ const userTemplate = `SOURCE MATERIAL:
 Draft %d distinct candidate LinkedIn posts from this material. Requirements:
 - Same voice in all of them, but genuinely different structures (do not
   re-emit the same post with synonyms).
-- Match the language of the source material (Portuguese source → Portuguese
-  post, English source → English post).
+- Write in Brazilian Portuguese, regardless of the language of the source.
 - The post must stand alone: full value without any click.
-- No external URL in the body. If a link reference matters, write
-  "(link in the comments)".
+- If the source names a link, use it in the body as the rules describe.
 - No hashtags unless the rules allow them and the topic genuinely needs one.
 - Separate the candidates with a line containing exactly %s (nothing else).
-- Output only the candidates; no preamble, no explanations.`
+- Output the post text only. No titles, labels, markdown headings, horizontal
+  rules, image notes, timing advice, or self-assessment.
+- No preamble, no explanations.`
 
 // NewDrafts generates n candidates and persists each as a draft. Returns
 // the draft ids in generation order.
@@ -69,6 +69,9 @@ func (s *Service) NewDrafts(ctx context.Context, source string, n int) ([]int64,
 	}
 
 	candidates := parseCandidates(raw)
+	if len(candidates) > n {
+		candidates = candidates[:n]
+	}
 	if len(candidates) == 0 {
 		return nil, fmt.Errorf("compose: model returned no candidates; raw output starts with: %.200s", raw)
 	}
@@ -92,6 +95,7 @@ func parseCandidates(raw string) []string {
 	for _, part := range strings.Split(raw, CandidateSep) {
 		body := strings.TrimSpace(part)
 		body = strings.Trim(body, "`")
+		body = stripHeading(body)
 		if body == "" {
 			continue
 		}
@@ -103,4 +107,21 @@ func parseCandidates(raw string) []string {
 		out = append(out, body)
 	}
 	return out
+}
+
+// stripHeading removes a leading "Candidato 1 — ..." style label and a
+// horizontal rule the model sometimes wraps around the post despite the
+// prompt. Left in, they become part of the published text.
+func stripHeading(body string) string {
+	lines := strings.Split(body, "\n")
+	if len(lines) > 0 {
+		first := strings.ToLower(strings.TrimLeft(strings.TrimSpace(lines[0]), "*#_ "))
+		if strings.HasPrefix(first, "candidato") || strings.HasPrefix(first, "candidate") {
+			lines = lines[1:]
+		}
+	}
+	for len(lines) > 0 && strings.TrimSpace(lines[0]) == "---" {
+		lines = lines[1:]
+	}
+	return strings.TrimSpace(strings.Join(lines, "\n"))
 }

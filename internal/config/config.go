@@ -24,19 +24,31 @@ type Config struct {
 	Visibility   string `toml:"visibility"`
 	TokenFile    string `toml:"token_file"`
 
-	// LLM drafting (Stage 2). Open WebUI exposes an OpenAI-compatible API;
-	// with the default host the base URL ends in /api so that
-	// base + "/chat/completions" resolves to Open WebUI's endpoint.
+	// LLM drafting (Stage 2). Any OpenAI-compatible endpoint works: z.ai's
+	// is https://api.z.ai/api/paas/v4, Open WebUI's is {host}/api. The
+	// client appends "/chat/completions".
 	LLMBaseURL  string `toml:"llm_base_url"`
 	LLMAPIKey   string `toml:"llm_api_key"`
 	LLMModel    string `toml:"llm_model"`
 	LLMFallback string `toml:"llm_fallback_model"`
+	// LLMReasoningEffort controls thinking depth (z.ai: low/high/max).
+	// Empty uses the provider default, which on always-thinking models can
+	// take minutes per draft.
+	LLMReasoningEffort string `toml:"llm_reasoning_effort"`
 
 	// Voice/mechanics data sources, relative to the working directory.
 	CorpusDir   string `toml:"corpus_dir"`
 	RulesFile   string `toml:"rules_file"`
 	BanListFile string `toml:"ban_list_file"`
 	DraftsDB    string `toml:"drafts_db"`
+
+	// FeedURL is the blog RSS feed `draft new --from-rss` reads.
+	FeedURL string `toml:"feed_url"`
+
+	// WritingStyleFile is the author's writing-style skill (markdown). When
+	// set, the Voice section and its published-writing rules are injected into
+	// the drafting prompt; empty disables the layer.
+	WritingStyleFile string `toml:"writing_style_file"`
 }
 
 const (
@@ -77,6 +89,9 @@ func Load(path string) (Config, error) {
 	if path == "" {
 		path = DefaultPath()
 	}
+	if _, err := LoadDotEnv(); err != nil {
+		return Config{}, err
+	}
 
 	cfg := Config{}
 	if _, err := os.Stat(path); err == nil {
@@ -102,19 +117,6 @@ func Load(path string) (Config, error) {
 		cfg.TokenFile = DefaultTokenPath()
 	}
 
-	var missing []string
-	if cfg.ClientID == "" {
-		missing = append(missing, "client_id")
-	}
-	if cfg.ClientSecret == "" {
-		missing = append(missing, "client_secret")
-	}
-	if len(missing) > 0 {
-		return Config{}, fmt.Errorf(
-			"config: missing %s — copy config.example.toml, fill it in at %s, or set the FUGUPOST_* env vars",
-			strings.Join(missing, " and "), DefaultPath())
-	}
-
 	switch cfg.Visibility {
 	case "PUBLIC", "CONNECTIONS":
 	default:
@@ -125,13 +127,16 @@ func Load(path string) (Config, error) {
 	cfg.LLMAPIKey = getEnv("FUGUPOST_LLM_API_KEY", cfg.LLMAPIKey)
 	cfg.LLMModel = getEnv("FUGUPOST_LLM_MODEL", cfg.LLMModel)
 	cfg.LLMFallback = getEnv("FUGUPOST_LLM_FALLBACK_MODEL", cfg.LLMFallback)
+	cfg.LLMReasoningEffort = getEnv("FUGUPOST_LLM_REASONING_EFFORT", cfg.LLMReasoningEffort)
 	cfg.CorpusDir = getEnv("FUGUPOST_CORPUS_DIR", cfg.CorpusDir)
 	cfg.RulesFile = getEnv("FUGUPOST_RULES_FILE", cfg.RulesFile)
 	cfg.BanListFile = getEnv("FUGUPOST_BAN_LIST_FILE", cfg.BanListFile)
 	cfg.DraftsDB = getEnv("FUGUPOST_DRAFTS_DB", cfg.DraftsDB)
+	cfg.FeedURL = getEnv("FUGUPOST_FEED_URL", cfg.FeedURL)
+	cfg.WritingStyleFile = getEnv("FUGUPOST_WRITING_STYLE_FILE", cfg.WritingStyleFile)
 
 	if cfg.LLMBaseURL == "" {
-		cfg.LLMBaseURL = "https://chat.fugu.cafe/api"
+		cfg.LLMBaseURL = "https://api.z.ai/api/paas/v4"
 	}
 	if cfg.LLMModel == "" {
 		cfg.LLMModel = "glm-5.3-flash"
@@ -148,8 +153,30 @@ func Load(path string) (Config, error) {
 	if cfg.DraftsDB == "" {
 		cfg.DraftsDB = filepath.Join(dataHome(), "fugupost", "drafts.db")
 	}
+	if cfg.FeedURL == "" {
+		cfg.FeedURL = "https://fugu.cafe/rss.xml"
+	}
 
 	return cfg, nil
+}
+
+// ValidateLinkedIn checks the fields only the LinkedIn API path needs. It is
+// separate from Load so drafting works before a LinkedIn app exists: `draft`
+// must not require OAuth credentials it never uses.
+func (c Config) ValidateLinkedIn() error {
+	var missing []string
+	if c.ClientID == "" {
+		missing = append(missing, "client_id")
+	}
+	if c.ClientSecret == "" {
+		missing = append(missing, "client_secret")
+	}
+	if len(missing) == 0 {
+		return nil
+	}
+	return fmt.Errorf(
+		"config: missing %s — set it in %s, in config.env (see config.example.env), or as FUGUPOST_* env vars",
+		strings.Join(missing, " and "), DefaultPath())
 }
 
 // getEnv returns the env value when set, otherwise the fallback. The fallback

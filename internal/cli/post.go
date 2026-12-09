@@ -18,6 +18,48 @@ func init() {
 		"override visibility for this post (PUBLIC or CONNECTIONS)")
 	postImageCmd.Flags().StringVar(&visibility, "visibility", "",
 		"override visibility for this post (PUBLIC or CONNECTIONS)")
+	postLinkCmd.Flags().StringVar(&visibility, "visibility", "",
+		"override visibility for this post (PUBLIC or CONNECTIONS)")
+}
+
+var postLinkCmd = &cobra.Command{
+	Use:   "post-link <url> <commentary>",
+	Short: "Publish a post with a link card built from the page's og: tags",
+	Args:  cobra.ExactArgs(2),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		cfg, err := loadConfig()
+		if err != nil {
+			return err
+		}
+		if err := cfg.ValidateLinkedIn(); err != nil {
+			return err
+		}
+		provider, err := loadToken(cfg)
+		if err != nil {
+			return err
+		}
+		if err := requirePersonURN(cfg.PersonURN); err != nil {
+			return err
+		}
+
+		vis := visibility
+		if vis == "" {
+			vis = cfg.Visibility
+		}
+
+		card, _, thumb, cleanup := prepareLink(cmd.Context(), args[0])
+		defer cleanup()
+		if card.URL == "" {
+			return errors.New("could not read a link card from " + args[0])
+		}
+		id, err := linkedin.NewClient(provider).PostArticle(cmd.Context(), cfg.PersonURN,
+			args[1], card.URL, card.Title, card.Description, thumb, vis)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("published. post id: %s\n", id)
+		return nil
+	},
 }
 
 var postTextCmd = &cobra.Command{
@@ -27,6 +69,9 @@ var postTextCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := loadConfig()
 		if err != nil {
+			return err
+		}
+		if err := cfg.ValidateLinkedIn(); err != nil {
 			return err
 		}
 		provider, err := loadToken(cfg)
@@ -58,6 +103,9 @@ var postImageCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := loadConfig()
 		if err != nil {
+			return err
+		}
+		if err := cfg.ValidateLinkedIn(); err != nil {
 			return err
 		}
 		provider, err := loadToken(cfg)

@@ -89,3 +89,45 @@ func TestGetDraftMissing(t *testing.T) {
 		t.Error("missing draft should error")
 	}
 }
+
+func TestReopenPublishedDraft(t *testing.T) {
+	s := openTestStore(t)
+	id, err := s.InsertDraft("body", "src", "model", "v3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Approve(id); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.MarkPublished(id, "urn:li:share:1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Reopen(id); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.GetDraft(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.State != StateApproved || d.PostID != "" {
+		t.Fatalf("state=%s postID=%q", d.State, d.PostID)
+	}
+}
+
+func TestSetBodyPersistsText(t *testing.T) {
+	s := openTestStore(t)
+	id, err := s.InsertDraft("before", "src", "model", "v3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetBody(id, "after"); err != nil {
+		t.Fatal(err)
+	}
+	d, err := s.GetDraft(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Body != "after" || d.State != StateEdited {
+		t.Fatalf("body=%q state=%s", d.Body, d.State)
+	}
+}

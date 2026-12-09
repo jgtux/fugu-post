@@ -15,11 +15,17 @@ in `~/claude/lab/ideas/paranox-rename-shortlist.md`.
   final confirmation), SQLite state machine with provenance, fallback model,
   three-layer drafting prompt (corpus voice → rules.md → ban-list),
   `prompts/ban-list.md` seeded with 22 clichés
-- **`rules.md` v1**: 30 engagement rules from verified research (LinkedIn
-  engineering blog and Metricool 2026 re-verified directly; vdB/Buffer
-  numbers tagged second-hand)
+- **`rules.md` v2** (2026-12-09): 32 engagement rules. The December
+  deep-research pass flipped the link rule (body link, not first comment),
+  made the closing question conditional, rewrote hooks (first-person
+  statement with a number, never a question), and set carousel depth at
+  13–20 slides. Report and sources: `research/2026-12-linkedin-engagement-report.md`
 - **`corpus import`**: Shares.csv → one markdown file per post, text
   verbatim, reshares without commentary skipped, duplicates collapsed
+- **`publish --as-image`** (2026-12-09): ARTICLE shares ignore uploaded
+  thumbnails — LinkedIn crawls `og:image`, and fugu.cafe covers are WebP,
+  so cards went out with text only. `--as-image` posts the chosen image as
+  the media instead; `publish` warns when the card image is WebP
 
 ## Open
 
@@ -29,18 +35,20 @@ in `~/claude/lab/ideas/paranox-rename-shortlist.md`.
    drafting end to end against `glm-5.3-flash`.
 3. **Shares.csv** — requested from LinkedIn's larger data export (up to
    24h). When it lands: `fugupost corpus import corpus/Shares.csv`.
-4. **Stage 3 — blog integration**: `internal/feed` polls
-   `https://fugu.cafe/rss.xml` (dedupe by URL in the store),
-   `draft new --from-rss`, article markdown ingestion reading the
-   frontmatter (`title`, `description`, `og_image`).
+4. **Stage 3 — blog integration** (code done 2026-12-09; needs a live
+   run once the API key exists): `internal/feed` reads
+   `https://fugu.cafe/rss.xml`, `draft new --from-rss` picks the newest
+   unseen item, `seen_articles` dedupes by URL, and `--article` now reads
+   frontmatter (`title`, `description`, `og_image`). Voice examples are
+   still unfiltered by language.
 5. **Rivuna rename gate** (in the Paranox TODO): INPI classes 9/35/42 and
    the human voice-note test. Only the LinkedIn page name depends on this
    from fugu-post's side; the tool itself is name-agnostic.
 6. **Image drafts**: draft kind + `post-image` in the publish flow, so a
    review-approved draft can carry its screenshot/carousel.
-7. **First-comment link placement** for article promotions (rules 15/18):
-   publish linkless, then post the UTM-tagged URL as a comment via the same
-   client, recorded in the store.
+7. **Body link with UTM** for article promotions (rules 15/18, v2): the
+   UTM-tagged URL goes in the body, framed additively. First-comment
+   placement is deprecated and only returns as a controlled experiment.
 8. **Measurement**: record impressions/reactions per published post manually
    (member profiles expose no analytics API) so `rules.md` updates are
    grounded in own-account data, not only published studies.

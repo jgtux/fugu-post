@@ -56,6 +56,10 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	if err := s.migrateArticles(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	return s, nil
 }
 
@@ -73,6 +77,44 @@ CREATE TABLE IF NOT EXISTS drafts (
 )`)
 	if err != nil {
 		return fmt.Errorf("store: migrating: %w", err)
+	}
+	return nil
+}
+
+// SeenArticles tracks which feed URLs already produced drafts, so a feed
+// poll never drafts the same article twice.
+func (s *Store) migrateArticles() error {
+	_, err := s.db.Exec(`
+CREATE TABLE IF NOT EXISTS seen_articles (
+	url        TEXT PRIMARY KEY,
+	first_seen TEXT NOT NULL
+)`)
+	if err != nil {
+		return fmt.Errorf("store: migrating seen_articles: %w", err)
+	}
+	return nil
+}
+
+// SeenArticle reports whether the url was already drafted from.
+func (s *Store) SeenArticle(url string) (bool, error) {
+	var one int
+	err := s.db.QueryRow(`SELECT 1 FROM seen_articles WHERE url = ?`, url).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("store: checking seen article: %w", err)
+	}
+	return true, nil
+}
+
+// MarkArticle records a url as drafted from. Re-marking is a no-op.
+func (s *Store) MarkArticle(url string) error {
+	_, err := s.db.Exec(`
+INSERT OR IGNORE INTO seen_articles (url, first_seen) VALUES (?, ?)`,
+		url, time.Now().UTC().Format(time.RFC3339))
+	if err != nil {
+		return fmt.Errorf("store: marking article: %w", err)
 	}
 	return nil
 }
@@ -119,7 +161,11 @@ func (s *Store) SetBody(id int64, body string) error {
 	if d.State == StatePublished {
 		return fmt.Errorf("%w: draft %d is published", ErrInvalidTransition, id)
 	}
-	return s.setState(id, StateEdited, d.State)
+	if _, err := s.db.Exec(`UPDATE drafts SET body = ?, state = ? WHERE id = ?`,
+		body, StateEdited, id); err != nil {
+		return fmt.Errorf("store: saving edited body: %w", err)
+	}
+	return nil
 }
 
 // Approve moves a draft to approved, the only state publish accepts.
@@ -132,6 +178,24 @@ func (s *Store) Approve(id int64) error {
 		return fmt.Errorf("%w: draft %d is %s", ErrInvalidTransition, id, d.State)
 	}
 	return s.setState(id, StateApproved, d.State)
+}
+
+// Reopen returns a published draft to approved, clearing the post id. It is
+// for the case where the post was deleted on LinkedIn: the draft is the only
+// remaining copy and can be edited and published again.
+func (s *Store) Reopen(id int64) error {
+	d, err := s.GetDraft(id)
+	if err != nil {
+		return err
+	}
+	if d.State != StatePublished {
+		return fmt.Errorf("%w: draft %d is %s, only published drafts reopen", ErrInvalidTransition, id, d.State)
+	}
+	if _, err := s.db.Exec(`UPDATE drafts SET state = ?, post_id = '' WHERE id = ?`,
+		StateApproved, id); err != nil {
+		return fmt.Errorf("store: reopening draft: %w", err)
+	}
+	return nil
 }
 
 // MarkPublished records the LinkedIn post id on an approved draft.

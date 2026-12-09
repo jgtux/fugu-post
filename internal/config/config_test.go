@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -41,21 +40,32 @@ person_urn = "urn:li:person:file"
 	}
 }
 
-func TestLoad_MissingRequiredNamesFields(t *testing.T) {
+func TestLoad_DoesNotRequireLinkedInCreds(t *testing.T) {
+	// Drafting must work before a LinkedIn app exists; only the LinkedIn
+	// commands validate these fields.
 	t.Setenv("FUGUPOST_CLIENT_ID", "")
 	t.Setenv("FUGUPOST_CLIENT_SECRET", "")
 
-	dir := t.TempDir()
-	path := filepath.Join(dir, "missing.toml")
+	path := filepath.Join(t.TempDir(), "missing.toml")
+	cfg, err := Load(path)
+	if err != nil {
+		t.Fatalf("Load should succeed without client_id/client_secret: %v", err)
+	}
+	if cfg.LLMModel != "glm-5.3-flash" {
+		t.Errorf("default model = %q", cfg.LLMModel)
+	}
+	if cfg.FeedURL != "https://fugu.cafe/rss.xml" {
+		t.Errorf("default feed_url = %q", cfg.FeedURL)
+	}
 
-	_, err := Load(path)
+	err = cfg.ValidateLinkedIn()
 	if err == nil {
-		t.Fatal("Load should fail without client_id/client_secret")
+		t.Fatal("ValidateLinkedIn should fail without client_id/client_secret")
 	}
 	if !strings.Contains(err.Error(), "client_id") || !strings.Contains(err.Error(), "client_secret") {
 		t.Errorf("error should name the missing fields, got: %v", err)
 	}
-	if !errors.Is(err, errNoFile) && !strings.Contains(err.Error(), "config.example.toml") {
+	if !strings.Contains(err.Error(), "config.env") {
 		t.Errorf("error should hint at the fix, got: %v", err)
 	}
 }

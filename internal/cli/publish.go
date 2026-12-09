@@ -8,8 +8,14 @@ import (
 	"strings"
 
 	"github.com/jgtux/fugu-post/internal/linkedin"
+	"github.com/jgtux/fugu-post/internal/og"
 	"github.com/jgtux/fugu-post/internal/store"
 	"github.com/spf13/cobra"
+)
+
+var (
+	publishImage   string
+	publishAsImage bool
 )
 
 // publish is deliberately separated from draft approve and asks for a final
@@ -25,6 +31,9 @@ var publishCmd = &cobra.Command{
 		}
 		cfg, err := loadConfig()
 		if err != nil {
+			return err
+		}
+		if err := cfg.ValidateLinkedIn(); err != nil {
 			return err
 		}
 		if err := requirePersonURN(cfg.PersonURN); err != nil {
@@ -49,13 +58,63 @@ var publishCmd = &cobra.Command{
 				id, d.State, id)
 		}
 
+		// A URL in the body turns the post into a link share: without an
+		// article entity LinkedIn renders the URL as plain text and no card
+		// appears, so the card is built here from the page's og: tags.
+		var card og.Card
+		var image og.Image
+		var thumb string
+		link := linkInText(d.Body)
+		if link != "" {
+			var cleanup func()
+			card, image, thumb, cleanup = prepareLink(cmd.Context(), link)
+			defer cleanup()
+		}
+
+		if publishImage != "" {
+			over, path, overCleanup, err := resolveImage(cmd.Context(), publishImage, link)
+			if err != nil {
+				return err
+			}
+			defer overCleanup()
+			image, thumb = over, path
+		}
+
+		if card.URL != "" && !publishAsImage && strings.HasSuffix(strings.ToLower(card.Image), ".webp") {
+			fmt.Println("warning: the card image is WebP — LinkedIn's scraper does not accept it, so the card will render without an image; use --image <index> --as-image to post the image itself")
+			fmt.Println()
+		}
+
+		if publishAsImage && thumb == "" {
+			return fmt.Errorf("--as-image needs an image: pass --image <index|url|path> (see `fugupost draft preview %d`)", id)
+		}
+
 		fmt.Printf("About to publish draft #%d to your profile (%s):\n\n%s\n\n",
 			id, cfg.Visibility, d.Body)
+		if publishAsImage {
+			fmt.Printf("mode: image post — the image renders, but there is no link card; the link stays in the text\n\n")
+		}
+		if card.URL != "" {
+			fmt.Printf("link card: %s\n  title: %s\n  image: %s", card.URL, card.Title, image.URL)
+			if image.Alt != "" {
+				fmt.Printf(" (%s)", image.Alt)
+			}
+			fmt.Print("\n\n")
+		}
 		if !confirm("Publish now?") {
 			return errors.New("aborted — the draft stays approved")
 		}
 
-		postID, err := linkedin.NewClient(provider).PostText(cmd.Context(), cfg.PersonURN, d.Body, cfg.Visibility)
+		cl := linkedin.NewClient(provider)
+		var postID string
+		if publishAsImage {
+			postID, err = cl.PostImage(cmd.Context(), cfg.PersonURN, thumb, d.Body, cfg.Visibility)
+		} else if card.URL != "" {
+			postID, err = cl.PostArticle(cmd.Context(), cfg.PersonURN, d.Body,
+				card.URL, card.Title, card.Description, thumb, cfg.Visibility)
+		} else {
+			postID, err = cl.PostText(cmd.Context(), cfg.PersonURN, d.Body, cfg.Visibility)
+		}
 		if err != nil {
 			return err
 		}
@@ -65,6 +124,13 @@ var publishCmd = &cobra.Command{
 		fmt.Printf("published. post id: %s\n", postID)
 		return nil
 	},
+}
+
+func init() {
+	publishCmd.Flags().StringVar(&publishImage, "image", "",
+		"override the card thumbnail: URL, local path, or image index (see draft preview)")
+	publishCmd.Flags().BoolVar(&publishAsImage, "as-image", false,
+		"post the image as the media (IMAGE share) instead of a link card")
 }
 
 func confirm(question string) bool {

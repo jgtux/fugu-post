@@ -15,6 +15,7 @@ import (
 type Assembler struct {
 	rules     string
 	banList   string
+	style     string
 	voice     []voicePost
 	corpusDir string
 }
@@ -28,7 +29,7 @@ type voicePost struct {
 // disk-based data (git-versioned, editable without recompiling). A missing
 // corpus is not fatal — drafting works voiceless until the archive lands —
 // but a missing rules file is, because mechanics rules are never optional.
-func Load(rulesFile, banListFile, corpusDir string, maxVoice int) (Assembler, error) {
+func Load(rulesFile, banListFile, styleFile, corpusDir string, maxVoice int) (Assembler, error) {
 	a := Assembler{corpusDir: corpusDir}
 
 	rules, err := os.ReadFile(rulesFile)
@@ -41,6 +42,14 @@ func Load(rulesFile, banListFile, corpusDir string, maxVoice int) (Assembler, er
 		a.banList = strings.TrimSpace(string(ban))
 	} else {
 		a.banList = "(ban-list file not found — rely on judgment)"
+	}
+
+	if styleFile != "" {
+		data, err := os.ReadFile(styleFile)
+		if err != nil {
+			return Assembler{}, fmt.Errorf("style: reading writing style %s: %w", styleFile, err)
+		}
+		a.style = voiceSubset(string(data))
 	}
 
 	entries, _ := filepath.Glob(filepath.Join(corpusDir, "*.md"))
@@ -59,6 +68,16 @@ func Load(rulesFile, banListFile, corpusDir string, maxVoice int) (Assembler, er
 		a.voice = a.voice[:maxVoice]
 	}
 	return a, nil
+}
+
+// voiceSubset keeps the part of a writing-style skill that governs prose: the
+// Voice section and everything after it (his published-writing rules live
+// last). Article shape and code conventions above it do not apply to posts.
+func voiceSubset(md string) string {
+	if i := strings.Index(md, "## Voice"); i >= 0 {
+		return strings.TrimSpace(md[i:])
+	}
+	return strings.TrimSpace(md)
 }
 
 // stripFrontmatter removes the YAML block the corpus importer writes and
@@ -96,6 +115,12 @@ func (a Assembler) SystemPrompt() string {
 		for i, p := range a.voice {
 			b.WriteString(fmt.Sprintf("--- past post %d ---\n%s\n\n", i+1, p.text))
 		}
+	}
+
+	if a.style != "" {
+		b.WriteString("AUTHOR STYLE — how João writes. The Voice section and its published-writing rules are binding for every post; the article-shape and code sections describe the blog and are context, not post structure.\n\n")
+		b.WriteString(a.style)
+		b.WriteString("\n\n")
 	}
 
 	b.WriteString("MECHANICS: obey every rule below even when the voice examples break them (the examples predate these rules).\n\n")

@@ -1,8 +1,10 @@
 # secrets — never commit
 config.env
+config.toml
 .secrets/
 
-# build artifacts
-fugupost
+# build artifacts (root binary only — a bare "fugupost" pattern also hid
+# cmd/fugupost/ from git, which is why the entry point was never committed)
+/fugupost
 dist/
 

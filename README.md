@@ -38,6 +38,22 @@ Requires: Go 1.27. See `docs/portal-setup.md` for the one-time Developer
 Portal steps (create the Rivuna page, add the two products, register the
 redirect URL).
 
+## Article links: cards vs images
+
+LinkedIn builds an `ARTICLE` card by crawling the page's Open Graph tags and
+**ignores the uploaded `thumbnails` record**. If the page's `og:image` is WebP
+(all fugu.cafe covers are), the crawl yields no image and the post goes out
+with text only — even though the API returns 201.
+
+When the image matters, publish it as the media instead:
+
+```
+fugupost publish 5 --image 2 --as-image   # index from `draft preview <id>`
+```
+
+The image renders, the link stays in the body as a clickable URL, and there is
+no card. `publish` prints a warning when the card image is WebP.
+
 ## Security notes
 
 - `config.env` and `.secrets/` are gitignored; both are created with mode 600/700.

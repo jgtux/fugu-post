@@ -1,5 +1,6 @@
-// Package llm is the Open WebUI client via its OpenAI-compatible endpoint.
-// It knows nothing about LinkedIn or drafts: chat in, text out.
+// Package llm is a minimal OpenAI-compatible chat client (z.ai, Open WebUI,
+// or anything with the same shape). It knows nothing about LinkedIn or
+// drafts: chat in, text out.
 package llm
 
 import (
@@ -21,15 +22,20 @@ type Client struct {
 	apiKey   string
 	model    string
 	fallback string
+	effort   string
 }
 
-func NewClient(baseURL, apiKey, model, fallback string) *Client {
+// NewClient builds a client. effort selects the provider's reasoning depth
+// (z.ai: low/high/max); empty leaves the provider default, which for
+// always-thinking models can mean minutes per draft.
+func NewClient(baseURL, apiKey, model, fallback, effort string) *Client {
 	return &Client{
-		http:     &http.Client{Timeout: 120 * time.Second},
+		http:     &http.Client{Timeout: 300 * time.Second},
 		baseURL:  strings.TrimSuffix(baseURL, "/"),
 		apiKey:   apiKey,
 		model:    model,
 		fallback: fallback,
+		effort:   effort,
 	}
 }
 
@@ -39,9 +45,10 @@ type Message struct {
 }
 
 type chatRequest struct {
-	Model       string    `json:"model"`
-	Messages    []Message `json:"messages"`
-	Temperature float64   `json:"temperature"`
+	Model           string    `json:"model"`
+	Messages        []Message `json:"messages"`
+	Temperature     float64   `json:"temperature"`
+	ReasoningEffort string    `json:"reasoning_effort,omitempty"`
 }
 
 type chatResponse struct {
@@ -71,7 +78,10 @@ func (c *Client) Chat(ctx context.Context, messages []Message) (string, error) {
 }
 
 func (c *Client) chat(ctx context.Context, model string, messages []Message) (string, error) {
-	body, err := json.Marshal(chatRequest{Model: model, Messages: messages, Temperature: 0.8})
+	body, err := json.Marshal(chatRequest{
+		Model: model, Messages: messages, Temperature: 0.8,
+		ReasoningEffort: c.effort,
+	})
 	if err != nil {
 		return "", fmt.Errorf("llm: encoding request: %w", err)
 	}

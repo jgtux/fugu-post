@@ -18,6 +18,9 @@ var userinfoCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := cfg.ValidateLinkedIn(); err != nil {
+			return err
+		}
 		provider, err := loadToken(cfg)
 		if err != nil {
 			return err

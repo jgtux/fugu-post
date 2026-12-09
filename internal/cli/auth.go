@@ -20,6 +20,9 @@ var authCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := cfg.ValidateLinkedIn(); err != nil {
+			return err
+		}
 
 		tok, err := linkedin.StartOAuthFlow(cmd.Context(), cfg.ClientID, cfg.ClientSecret, cfg.RedirectURI)
 		if err != nil {
