@@ -13,7 +13,7 @@ Planned architecture (Go, see `.agents/plans/` in the lab workspace):
 - engagement rules from research are injected as format/structure constraints,
   never voice constraints
 
-## Status: Stage 1 — Go CLI (auth + manual posting)
+## Status: stage 1, Go CLI (auth + manual posting)
 
 `fugupost` is the main tool now. The bash probes in `scripts/stage0/` proved
 the API surface and stay as reference; the Go path supersedes them.
@@ -43,7 +43,7 @@ redirect URL).
 LinkedIn builds an `ARTICLE` card by crawling the page's Open Graph tags and
 **ignores the uploaded `thumbnails` record**. If the page's `og:image` is WebP
 (all fugu.cafe covers are), the crawl yields no image and the post goes out
-with text only — even though the API returns 201.
+with text only, even though the API returns 201.
 
 When the image matters, publish it as the media instead:
 
