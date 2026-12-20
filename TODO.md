@@ -1,4 +1,4 @@
-# TODO — fugu-post
+# TODO - fugu-post
 
 Where the tool stands, as of 2026-11-28. The approved plan lives in the lab
 workspace under `.agents/plans/` (fugu-post); the Rivuna naming context lives
@@ -6,36 +6,36 @@ in `~/claude/lab/ideas/paranox-rename-shortlist.md`.
 
 ## Done
 
-- **Stage 0**: bash+curl API probes (OAuth, userinfo, text, image) —
+- **Stage 0**: bash+curl API probes (OAuth, userinfo, text, image),
   superseded by the Go path, kept in `scripts/stage0/` as reference
 - **Stage 1**: `auth` (OAuth 2.0 with a local redirect listener, state
-  CSRF-checked), `userinfo`, `post-text`, `post-image` (webp→png by magic
+  CSRF-checked), `userinfo`, `post-text`, `post-image` (webp->png by magic
   bytes), file token cache (0600/0700), CI (vet + test + build)
 - **Stage 2**: `draft new/list/show/edit/approve`, `publish` (approved-only,
   final confirmation), SQLite state machine with provenance, fallback model,
-  three-layer drafting prompt (corpus voice → rules.md → ban-list),
+  three-layer drafting prompt (corpus voice -> rules.md -> ban-list),
   `prompts/ban-list.md` seeded with 22 clichés
 - **`rules.md` v2** (2026-12-09): 32 engagement rules. The December
   deep-research pass flipped the link rule (body link, not first comment),
   made the closing question conditional, rewrote hooks (first-person
   statement with a number, never a question), and set carousel depth at
-  13–20 slides. Report and sources: `research/2026-12-linkedin-engagement-report.md`
-- **`corpus import`**: Shares.csv → one markdown file per post, text
+  13-20 slides. Report and sources: `research/2026-12-linkedin-engagement-report.md`
+- **`corpus import`**: Shares.csv -> one markdown file per post, text
   verbatim, reshares without commentary skipped, duplicates collapsed
 - **`publish --as-image`** (2026-12-09): ARTICLE shares ignore uploaded
-  thumbnails — LinkedIn crawls `og:image`, and fugu.cafe covers are WebP,
+  thumbnails: LinkedIn crawls `og:image`, and fugu.cafe covers are WebP,
   so cards went out with text only. `--as-image` posts the chosen image as
   the media instead; `publish` warns when the card image is WebP
 
 ## Open
 
-1. **LinkedIn app credentials** → `fugupost auth` → `fugupost userinfo` →
+1. **LinkedIn app credentials** -> `fugupost auth` -> `fugupost userinfo` ->
    one live text post. Stage 1 exit criteria; blocks everything live.
-2. **Open WebUI API key** → `llm_api_key` in config.toml; then verify
+2. **Open WebUI API key** -> `llm_api_key` in config.toml; then verify
    drafting end to end against `glm-5.3-flash`.
-3. **Shares.csv** — requested from LinkedIn's larger data export (up to
+3. **Shares.csv**, requested from LinkedIn's larger data export (up to
    24h). When it lands: `fugupost corpus import corpus/Shares.csv`.
-4. **Stage 3 — blog integration** (code done 2026-12-09; needs a live
+4. **Stage 3, blog integration** (code done 2026-12-09; needs a live
    run once the API key exists): `internal/feed` reads
    `https://fugu.cafe/rss.xml`, `draft new --from-rss` picks the newest
    unseen item, `seen_articles` dedupes by URL, and `--article` now reads

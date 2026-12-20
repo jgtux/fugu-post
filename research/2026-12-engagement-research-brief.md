@@ -20,10 +20,10 @@ influencer. The posts are drafted by a tool and always human-reviewed.
 What I already have:
 
 - 30 mechanics rules (`rules.md` v1) synthesized from a 2026-11-28 research
-  pass: hooks ≤140 chars, 1,300–2,500 chars body, 1–3 line paragraphs, one
+  pass: hooks <=140 chars, 1,300-2,500 chars body, 1-3 line paragraphs, one
   specific closing question, no external URL in the body (first comment
-  instead), no engagement bait, 0–3 hashtags, no Unicode fake-bold, image
-  sizes, carousel preference, timing windows, 2–4 posts/week, no pods/bots.
+  instead), no engagement bait, 0-3 hashtags, no Unicode fake-bold, image
+  sizes, carousel preference, timing windows, 2-4 posts/week, no pods/bots.
   Several numbers are second-hand (van der Blom, Buffer); a few are HIGH
   confidence from LinkedIn's engineering blog and Metricool 2026.
 - A writing-style guide derived from my own articles: plain practical
@@ -32,7 +32,7 @@ What I already have:
 
 ## Research questions (5 angles)
 
-### 1. Hooks for technical posts (2025–2026 evidence)
+### 1. Hooks for technical posts (2025-2026 evidence)
 - What first-two-line patterns earn dwell time/comments on developer and
   data/ML topics without bait: concrete result, failure story, contrarian
   claim, question, number?
@@ -42,7 +42,7 @@ What I already have:
 
 ### 2. Promo format for a long technical article
 - Text + one screenshot vs PDF document carousel vs plain excerpt: what
-  actually earns saves/comments for developer audiences in 2025–2026?
+  actually earns saves/comments for developer audiences in 2025-2026?
 - For a code-heavy article, what image should represent it (terminal output,
   diagram, before/after)? Any evidence on screenshot legibility and crops?
 - How much of the article must be in the post so a non-clicker still gains
@@ -69,8 +69,8 @@ What I already have:
   LinkedIn post: code blocks, links, headings, length, self-reference,
   hedging, humour?
 - How do well-regarded engineer accounts (not influencers) structure a post
-  that promotes their own article? Pick 5–8 concrete examples from
-  2025–2026, quote the first lines, and say what they did mechanically.
+  that promotes their own article? Pick 5-8 concrete examples from
+  2025-2026, quote the first lines, and say what they did mechanically.
 - What should never be carried over from blog voice (e.g., 1,400-word
   narrative, "In this article we will...")?
 
