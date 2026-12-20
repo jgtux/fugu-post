@@ -97,7 +97,7 @@ func StartOAuthFlow(ctx context.Context, clientID, clientSecret, redirectURI str
 	if err != nil {
 		return nil, fmt.Errorf("linkedin: listening on %s: %w (another process may hold the port)", redirectURI, err)
 	}
-	srv := &http.Server{Handler: mux}
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
 	defer func() {
 		shCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -144,7 +144,7 @@ func ExchangeCode(ctx context.Context, clientID, clientSecret, redirectURI, code
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := defaultHTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("linkedin: token request: %w", err)
 	}

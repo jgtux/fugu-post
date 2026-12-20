@@ -120,6 +120,10 @@ func DownloadImage(ctx context.Context, imageURL string) (string, error) {
 	return f.Name(), nil
 }
 
+// httpClient bounds the OG image fetch (the per-call context already has a
+// 10 s deadline; the client timeout is the second belt).
+var httpClient = &http.Client{Timeout: 15 * time.Second}
+
 func get(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -129,7 +133,7 @@ func get(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	req.Header.Set("User-Agent", "fugupost/0.1 (+https://fugu.cafe)")
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -137,7 +141,14 @@ func get(ctx context.Context, rawURL string, limit int64) ([]byte, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("og: %s returned %s", rawURL, resp.Status)
 	}
-	return io.ReadAll(io.LimitReader(resp.Body, limit))
+	b, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > limit {
+		return nil, fmt.Errorf("og: %s: corpo maior que %d bytes", rawURL, limit)
+	}
+	return b, nil
 }
 
 func resolve(base, ref string) (string, error) {

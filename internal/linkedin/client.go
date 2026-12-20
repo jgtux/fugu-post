@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"time"
 )
 
 // APIBase is the versioned REST base for member content APIs.
@@ -52,8 +53,12 @@ type Client struct {
 	token TokenProvider
 }
 
+// defaultHTTPClient bounds every LinkedIn call so a hung API cannot hold
+// the process (http.DefaultClient has no timeout).
+var defaultHTTPClient = &http.Client{Timeout: 15 * time.Second}
+
 func NewClient(token TokenProvider) *Client {
-	return &Client{http: http.DefaultClient, token: token}
+	return &Client{http: defaultHTTPClient, token: token}
 }
 
 // do performs an authenticated request. headers carries per-endpoint extras
